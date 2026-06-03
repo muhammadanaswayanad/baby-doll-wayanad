@@ -4,44 +4,46 @@ export function createWorld(scene) {
     const objects = {
         clouds: [],
         trees: [],
-        toys: []
+        interactables: []
     };
 
-    // Shared Materials
-    const matGround = new THREE.MeshStandardMaterial({ color: '#B8E0B0', roughness: 0.8 });
+    // Shared Materials (Optimized)
+    const matGround = new THREE.MeshStandardMaterial({ color: '#A9D896', roughness: 1.0 });
     const matWood = new THREE.MeshStandardMaterial({ color: '#8B5A2B', roughness: 0.9 });
-    const matLeaves = new THREE.MeshStandardMaterial({ color: '#6CA65E', roughness: 0.7 });
+    const matLeaves = new THREE.MeshStandardMaterial({ color: '#6CA65E', roughness: 0.8 });
     const matCloud = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 1, flatShading: true });
+    const matBalloon = new THREE.MeshStandardMaterial({ color: '#FF6B6B', roughness: 0.4 });
+    const matKite = new THREE.MeshStandardMaterial({ color: '#FFD166', roughness: 0.6, side: THREE.DoubleSide });
     
-    // Bright toy colors matching our theme
-    const toyColors = ['#FF8BA7', '#FFD166', '#90E0EF', '#06D6A0', '#8FCB81'];
+    // Shared Geometries (Low Poly to save battery)
+    const groundGeometry = new THREE.PlaneGeometry(200, 200);
+    const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 2.5, 5); 
+    const leafGeo = new THREE.ConeGeometry(1.8, 3, 5); 
+    const cloudGeo = new THREE.IcosahedronGeometry(1, 0); 
+    const balloonGeo = new THREE.IcosahedronGeometry(0.8, 1);
+    const balloonStringGeo = new THREE.CylinderGeometry(0.02, 0.02, 1, 3);
+    const kiteGeo = new THREE.ConeGeometry(1, 2, 4); // Diamond shape
 
     // 1. Ground
-    const groundGeometry = new THREE.PlaneGeometry(150, 150);
     const ground = new THREE.Mesh(groundGeometry, matGround);
     ground.rotation.x = -Math.PI * 0.5;
     ground.position.y = 0;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // 2. Trees (Procedural Generation)
+    // 2. Trees
     const createTree = (x, z, scale = 1) => {
         const treeGroup = new THREE.Group();
         
-        // Trunk
-        const trunkGeo = new THREE.CylinderGeometry(0.2, 0.4, 2, 8);
         const trunk = new THREE.Mesh(trunkGeo, matWood);
-        trunk.position.y = 1;
+        trunk.position.y = 1.25;
         trunk.castShadow = true;
-        trunk.receiveShadow = true;
         treeGroup.add(trunk);
 
-        // Leaves (3 overlapping cones)
-        const leafGeo = new THREE.ConeGeometry(1.5, 2.5, 8);
-        for(let i=0; i<3; i++) {
+        for(let i=0; i<2; i++) {
             const leaves = new THREE.Mesh(leafGeo, matLeaves);
-            leaves.position.y = 2 + (i * 1.2);
-            const size = 1 - (i * 0.25);
+            leaves.position.y = 2.5 + (i * 1.2);
+            const size = 1 - (i * 0.3);
             leaves.scale.set(size, size, size);
             leaves.castShadow = true;
             treeGroup.add(leaves);
@@ -53,72 +55,88 @@ export function createWorld(scene) {
         objects.trees.push(treeGroup);
     };
 
-    // Place trees around the edges and background
-    for(let i = 0; i < 35; i++) {
+    for(let i = 0; i < 20; i++) { // Reduced count for mobile
         const angle = Math.random() * Math.PI * 2;
-        const radius = 10 + Math.random() * 30;
-        const x = Math.cos(angle) * radius;
-        const z = Math.sin(angle) * radius;
-        createTree(x, z, 0.6 + Math.random() * 0.8);
+        const radius = 12 + Math.random() * 40;
+        createTree(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.8 + Math.random() * 0.7);
     }
 
-    // 3. Clouds
+    // 3. Clouds (Low Poly Drifting)
     const createCloud = (x, y, z) => {
         const cloudGroup = new THREE.Group();
-        const sphereGeo = new THREE.SphereGeometry(1, 8, 8);
         
-        for(let i=0; i<5; i++) {
-            const puff = new THREE.Mesh(sphereGeo, matCloud);
+        for(let i=0; i<3; i++) {
+            const puff = new THREE.Mesh(cloudGeo, matCloud);
             puff.position.set(
-                (Math.random() - 0.5) * 3,
-                (Math.random() - 0.5) * 1.5,
+                (Math.random() - 0.5) * 2,
+                (Math.random() - 0.5) * 1,
                 (Math.random() - 0.5) * 2
             );
-            const scale = 0.5 + Math.random() * 1.5;
-            puff.scale.setScalar(scale);
-            puff.castShadow = true;
+            puff.scale.setScalar(1 + Math.random() * 1.5);
+            // No shadows on clouds for performance
             cloudGroup.add(puff);
         }
         
         cloudGroup.position.set(x, y, z);
-        const overallScale = 1 + Math.random() * 2;
-        cloudGroup.scale.setScalar(overallScale);
+        cloudGroup.scale.setScalar(1.5 + Math.random() * 2);
         scene.add(cloudGroup);
         objects.clouds.push(cloudGroup);
     };
 
     for(let i=0; i<15; i++) {
         createCloud(
-            (Math.random() - 0.5) * 60,
-            12 + Math.random() * 10,
-            (Math.random() - 0.5) * 60
+            (Math.random() - 0.5) * 80,
+            15 + Math.random() * 15,
+            (Math.random() - 0.5) * 80
         );
     }
 
-    // 4. Floating Toys (Blocks, Pyramids, Spheres)
-    const createToy = (x, z) => {
-        const type = Math.floor(Math.random() * 3);
-        let geo;
-        if(type === 0) geo = new THREE.BoxGeometry(1.2, 1.2, 1.2);
-        else if (type === 1) geo = new THREE.TetrahedronGeometry(1.2);
-        else geo = new THREE.SphereGeometry(0.8, 16, 16);
-
-        const color = toyColors[Math.floor(Math.random() * toyColors.length)];
-        const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.3, metalness: 0.1 });
+    // 4. Interactive Balloons
+    const createBalloon = (x, y, z) => {
+        const group = new THREE.Group();
         
-        const toy = new THREE.Mesh(geo, mat);
-        toy.position.set(x, 2, z);
-        toy.castShadow = true;
-        toy.receiveShadow = true;
-        scene.add(toy);
-        objects.toys.push(toy);
+        const body = new THREE.Mesh(balloonGeo, matBalloon);
+        group.add(body);
+        
+        const string = new THREE.Mesh(balloonStringGeo, matCloud);
+        string.position.y = -0.8;
+        group.add(string);
+
+        group.position.set(x, y, z);
+        group.userData = { isInteractive: true, type: 'balloon', originalY: y, active: false };
+        
+        body.userData = group.userData;
+        
+        scene.add(group);
+        objects.interactables.push(body); // Raycast against body only
+        return group;
     };
 
-    // Scatter toys around the playground area
-    for(let i = 0; i < 20; i++) {
-        const x = (Math.random() - 0.5) * 40;
-        const z = (Math.random() - 0.5) * 40;
-        createToy(x, z);
+    // 5. Interactive Kites
+    const createKite = (x, y, z) => {
+        const kite = new THREE.Mesh(kiteGeo, matKite);
+        kite.position.set(x, y, z);
+        kite.rotation.x = Math.PI * 0.5; // Lay flat like a diamond
+        kite.rotation.y = Math.random() * Math.PI;
+        kite.userData = { isInteractive: true, type: 'kite', originalY: y, active: false };
+        
+        scene.add(kite);
+        objects.interactables.push(kite);
+        return kite;
+    };
+
+    // Spawn balloons and kites
+    for(let i=0; i<8; i++) {
+        createBalloon(
+            (Math.random() - 0.5) * 30,
+            3 + Math.random() * 5,
+            (Math.random() - 0.5) * 30
+        );
+        createKite(
+            (Math.random() - 0.5) * 40,
+            8 + Math.random() * 10,
+            (Math.random() - 0.5) * 40
+        );
     }
 
     return objects;
