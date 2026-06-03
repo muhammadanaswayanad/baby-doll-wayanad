@@ -61,6 +61,15 @@ body {
     overflow-x: hidden;
 }
 
+#webgl {
+    position: fixed;
+    top: 0;
+    left: 0;
+    outline: none;
+    z-index: -1;
+    pointer-events: none;
+}
+
 h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     font-weight: 800;
@@ -262,7 +271,7 @@ a {
     min-height: 100vh;
     display: flex;
     align-items: center;
-    background: linear-gradient(135deg, #F0FBF2 0%, #FFFDF0 100%);
+    background: transparent;
     overflow: hidden;
 }
 
@@ -448,7 +457,9 @@ a {
    ========================================================================== */
 .about {
     padding: 100px 0;
-    background: white;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .about-container {
@@ -543,7 +554,9 @@ a {
    ========================================================================== */
 .services {
     padding: 120px 0;
-    background: linear-gradient(to bottom, #FFF, #FAFAFF);
+    background: rgba(250, 250, 255, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     position: relative;
 }
 
@@ -633,7 +646,9 @@ a {
    ========================================================================== */
 .contact {
     padding: 100px 0;
-    background: white;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .contact-card {
@@ -860,7 +875,9 @@ footer {
    ========================================================================== */
 .testimonials {
     padding: 100px 0;
-    background: #F0FBF2;
+    background: rgba(240, 251, 242, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .testimonial-grid {
